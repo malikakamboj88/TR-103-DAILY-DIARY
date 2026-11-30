@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Data Science Training TR-103 - Daily Diary</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f6f8; color: #333; }
+    header { background-color: #003366; color: white; text-align: center; padding: 40px 20px 20px; }
+    header h1 { margin-bottom: 10px; }
+    .container { max-width: 900px; margin: 30px auto; padding: 20px; background: white; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); border-radius: 12px; }
+    h2 { text-align: center; color: #003366; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    th, td { padding: 14px; text-align: center; border-bottom: 1px solid #ddd; }
+    th { background-color: #00509E; color: white; }
+    tr:hover { background-color: #f1f1f1; }
+    .btn { background-color: #0074D9; color: white; padding: 8px 16px; text-decoration: none; border-radius: 5px; transition: background 0.3s; display: inline-block; margin: 2px; }
+    .btn:hover { background-color: #005fa3; }
+    .btn.alt { background-color: #2e8b57; }
+    .btn.alt:hover { background-color: #246f45; }
+    .btn.missing { background-color: #b0b0b0; pointer-events: none; }
+    .cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+    .card { flex: 1 1 300px; border: 1px solid #ddd; border-radius: 10px; padding: 20px; text-align: center; background: #fafafa; }
+    .card h3 { margin: 0 0 8px; color: #003366; }
+    .card p { margin: 0 0 14px; font-size: 14px; color: #666; }
+    @media screen and (max-width: 600px) {
+      table, thead, tbody, th, td, tr { display: block; width: 100%; }
+      thead { display: none; }
+      tr { margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; background: #fafafa; }
+      td { text-align: left; display: flex; justify-content: space-between; padding: 8px; border-bottom: none; }
+      td::before { content: attr(data-label); font-weight: bold; color: #003366; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Data Science Training TR-103</h1>
+    <p>By: Malika, URN-2302600</p>
+    <p>Guru Nanak Dev Engineering College</p>
+    <p>6 Week Training at Excellence Technology</p>
+  </header>
+
+  <!-- Training Report and PPT -->
+  <div class="container">
+    <h2>Training Report &amp; Presentation</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Training Report</h3>
+        <p>Final Data Science training report (PDF)</p>
+        <a class="btn" id="report-view" target="_blank" rel="noopener">View PDF</a>
+        <a class="btn alt" id="report-dl" download>Download</a>
+      </div>
+      <div class="card">
+        <h3>Presentation (PPT)</h3>
+        <p>Training presentation slides</p>
+        <a class="btn" id="ppt-view" target="_blank" rel="noopener">View Online</a>
+        <a class="btn alt" id="ppt-dl" download>Download</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Diary -->
+  <div class="container">
+    <h2>Training Daily Diary</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Day</th>
+          <th>Daily Diary</th>
+        </tr>
+      </thead>
+      <tbody id="diary-body"></tbody>
+    </table>
+  </div>
+
+  <script>
+    /* ====== EDIT ONLY THIS SECTION ======
+       Folder and file names are CASE-SENSITIVE on GitHub Pages.
+       "Pdfs" and "PDFs" are different folders there (they are the same on Windows). */
+    const PDF_FOLDERS  = ["Pdfs", "PDFs", "pdfs", "PDF", ""]; // tried in this order ("" = same folder as index.html)
+    const REPORT_FILE  = "Malika_Data_Science_Training_Report_Humanized.pdf"; // same folder as index.html
+    const PPT_FILE     = "WasteWise_AI_Training_Presentation.pptx";           // same folder as index.html
+    const START_DATE   = new Date(2026, 5, 22); // June 22, 2026
+    const TOTAL_DAYS   = 30;                    // weekdays only (Mon-Fri)
+    /* ==================================== */
+
+    const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    // Turn a relative path into a full URL (handles spaces and special characters safely)
+    function fullUrl(path) {
+      return new URL(path.split("/").map(encodeURIComponent).join("/"), document.baseURI).href;
+    }
+
+    // Check if a file exists, and grey out the button if it does not (only works over http/https)
+    function checkFile(el, url) {
+      if (location.protocol === "file:") return;
+      fetch(url, { method: "HEAD" })
+        .then(r => { if (!r.ok) throw new Error(r.status); })
+        .catch(() => {
+          el.title = "Could not verify: " + url;
+        });
+    }
+
+    // Try each candidate URL in turn and point the button at the first one that exists
+    function resolveFile(el, urls, i = 0) {
+      if (location.protocol === "file:") return;
+      if (i >= urls.length) {
+        // Do NOT disable the link: the check can fail even when the file exists
+        el.title = "Could not verify. Tried: " + urls.join(" | ");
+        return;
+      }
+      fetch(urls[i], { method: "HEAD" })
+        .then(r => {
+          if (!r.ok) throw new Error(r.status);
+          el.href = urls[i];
+        })
+        .catch(() => resolveFile(el, urls, i + 1));
+    }
+
+    // Report and PPT buttons
+    const reportUrl = fullUrl(REPORT_FILE);
+    const pptUrl = fullUrl(PPT_FILE);
+    document.getElementById("report-view").href = reportUrl;
+    document.getElementById("report-dl").href = reportUrl;
+    document.getElementById("ppt-dl").href = pptUrl;
+    // Browsers cannot open .pptx directly, so use Office Online viewer (works once the site is public)
+    document.getElementById("ppt-view").href =
+      "https://view.officeapps.live.com/op/view.aspx?src=" + encodeURIComponent(pptUrl);
+    checkFile(document.getElementById("report-view"), reportUrl);
+
+    // Daily diary rows: 30 working days, skipping Saturday and Sunday
+    const tbody = document.getElementById("diary-body");
+    let d = new Date(START_DATE);
+    for (let day = 1; day <= TOTAL_DAYS; ) {
+      if (d.getDay() !== 0 && d.getDay() !== 6) {
+        const dd = d.getDate(), month = MONTHS[d.getMonth()], year = d.getFullYear();
+        const num = String(day).padStart(2, "0");
+        const name = "Day_" + num + "_" + dd + "_" + month + "_" + year + ".pdf";
+        const urls = PDF_FOLDERS.map(f => fullUrl(f ? f + "/" + name : name));
+        const url = urls[0];
+
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          '<td data-label="Date">' + month + " " + dd + ", " + year + "</td>" +
+          '<td data-label="Day">Day ' + day + "</td>" +
+          '<td data-label="Daily Diary"><a class="btn" target="_blank" rel="noopener">View PDF</a></td>';
+        const a = tr.querySelector("a");
+        a.href = url;
+        tbody.appendChild(tr);
+        resolveFile(a, urls);
+        day++;
+      }
+      d.setDate(d.getDate() + 1);
+    }
+  </script>
+
+</body>
+</html>
